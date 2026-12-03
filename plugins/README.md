@@ -7,7 +7,7 @@ consulta busca apenas o arquivo público no GitHub.
 ## Plugins disponíveis
 
 Formato **1**. ChatGPT web está na **1.5.1**, Claude web na **1.4.1**, Gemini web na **1.7.1**,
-Microsoft 365 Copilot web na **1.0.2**, Copilot web na **1.1.3**, InovaJur Cortex na **1.0.1**,
+Microsoft 365 Copilot web na **1.0.2**, Copilot web na **1.1.3**, InovaJur Cortex na **1.0.2**,
 e os plugins de jurisprudência na **1.0.4** (STJ/STF) e **1.0.2** (TJBA). Todos declaram
 extensão mínima **3.71.141**. Esse valor uniforme não garante suporte a todos os recursos dos
 plugins: alguns recursos exigem versões mais novas da extensão. As definições foram validadas
@@ -21,6 +21,12 @@ os plugins declarem extensão mínima **3.71.141**, o suporte a MCP só existe a
 sem esse suporte recusam o plugin na importação com "JSON não reconhecido como plugin de provider ou ferramenta", sem
 dizer qual versão ele exige: elas só reconhecem a ferramenta que traz `inputSchema` e `execucao`, e param antes de
 conferir a extensão mínima.
+
+InovaJur Cortex **1.0.2** declara o formato da chave (`formatoSegredos`, ver
+[Formato da chave](#formato-da-chave)). O site do serviço entrega a chave dentro da "URL do MCP"
+(`https://inovajurcortex.com/s/brain_…`), e quem cola a URL inteira no campo da chave agora fica com a chave só, com
+aviso; o que não tem o formato de chave do Cortex é recusado sem gravar. Extensões que ainda não conhecem o campo o
+ignoram e gravam o que for colado, como antes.
 
 Claude web **1.4.0** lê os níveis de raciocínio de cada modelo da própria conta. A lista de modelos passa a vir de
 `/api/organizations/{orgId}/model_selector/chat`, e o `modelosEndpoint.niveis` diz onde ficam os níveis de cada um
@@ -331,6 +337,39 @@ As ferramentas de jurisprudência mantêm as chaves de configuração `JURIS_VRG
 `JURIS_VRGC_API_KEY`, `FLOW_VRGC_URL` e `FLOW_VRGC_API_KEY`: os valores continuam locais. O InovaJur Cortex
 usa `INOVAJUR_CORTEX_URL` e `INOVAJUR_CORTEX_CHAVE`, também locais.
 Os providers web usam a sessão do usuário nos respectivos serviços.
+
+### Endereço do serviço
+
+Sem endereço gravado pela pessoa, vale a primeira opção de `baseUrlOpcoes`, inclusive em quem já tinha o plugin
+instalado. Com uma opção só, a aba Plugins mostra o endereço sem seletor; com duas ou mais, o seletor já vem na
+primeira. Um endereço que a pessoa gravou continua valendo, mesmo que não esteja entre as opções.
+
+### Formato da chave
+
+`formatoSegredos` é opcional e diz, para cada segredo, o formato da chave. O nome é o mesmo de `segredos` (um nome que
+`segredos` não declara faz a importação falhar):
+
+```json
+"segredos": { "chave": "INOVAJUR_CORTEX_CHAVE" },
+"formatoSegredos": {
+  "chave": {
+    "padrao": "brain_[A-Za-z0-9_-]{43}",
+    "extrair": "/s/(brain_[A-Za-z0-9_-]+)",
+    "dica": "A chave começa com brain_ e é o fim da \"URL do MCP\" que o InovaJur Cortex mostra."
+  }
+}
+```
+
+| Campo | Obrigatório | O que faz |
+|---|---|---|
+| `padrao` | sim | Regex (sintaxe JavaScript, sem flags) que a chave segue **por inteiro**: o Duo põe as âncoras, não as escreva. |
+| `extrair` | não | Regex que acha a chave dentro do texto colado: vale o 1º grupo de captura, ou o casamento inteiro sem grupo. O que ela devolve também passa pelo `padrao`. Sem `extrair`, o Duo divide o texto nos separadores de URL e de espaço (`/ ? & = #` e afins) e procura um trecho que siga o `padrao` inteiro. |
+| `dica` | não | O aviso quando o valor é recusado. Sem dica, o Duo diz que o valor não está no formato que o plugin espera. |
+
+Na aba Plugins, ao colar ou sair do campo: o valor no formato grava; um texto que contém **exatamente uma** chave no
+formato (a URL inteira, por exemplo) grava só a chave e avisa; o resto não grava e mostra a `dica`. Uma regex que
+não compila faz a importação falhar. Em `extrair`, prefira `+` a um tamanho fixo: com `{43}`, uma chave mais longa
+sairia cortada e seria gravada assim; com `+`, ela sai inteira e o `padrao` a recusa.
 
 ### Servidor MCP
 

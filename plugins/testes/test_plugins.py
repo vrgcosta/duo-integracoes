@@ -398,6 +398,52 @@ class TestMcp(unittest.TestCase):
         )
 
 
+class TestFormatoSegredos(unittest.TestCase):
+    """`formatoSegredos`: o formato da chave que a aba Plugins confere antes de gravar. O contrato o marca como
+    livre (o motor confere o interior); aqui entram as regras do motor e o caso do Cortex com chave ficticia.
+    As regex sao do JavaScript; as daqui sao simples o bastante para o `re` do Python ler igual."""
+
+    CORTEX = "inovajur-cortex.blueprint.json"
+    # Chave ficticia: brain_ + 43 caracteres base64url, nunca uma chave de verdade.
+    CHAVE = "brain_" + "Ab3-_x" * 7 + "Z"
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.plugins = {a.name: _ler(a) for a in ARQUIVOS}
+
+    @staticmethod
+    def conferir(texto: str, formato: dict) -> str | None:
+        """O mesmo que o Duo faz: o valor inteiro no padrao, ou exatamente uma chave achada pelo extrair."""
+        inteiro = re.compile(f"^(?:{formato['padrao']})$")
+        valor = texto.strip()
+        if inteiro.match(valor):
+            return valor
+        if "extrair" not in formato:
+            return None
+        achadas = {m.group(1) if m.groups() else m.group(0) for m in re.finditer(formato["extrair"], valor)}
+        chaves = {c for c in achadas if inteiro.match(c)}
+        return chaves.pop() if len(chaves) == 1 else None
+
+    def test_nomes_existem_e_regex_compilam(self) -> None:
+        for nome, plugin in self.plugins.items():
+            for segredo, formato in (plugin.get("formatoSegredos") or {}).items():
+                with self.subTest(plugin=nome, segredo=segredo):
+                    self.assertIn(segredo, plugin.get("segredos", {}), "formato de segredo nao declarado")
+                    self.assertTrue(formato.get("padrao"), "padrao obrigatorio")
+                    self.assertLessEqual(set(formato) - {"padrao", "extrair", "dica"}, set())
+                    for campo in ("padrao", "extrair"):
+                        if campo in formato:
+                            re.compile(formato[campo])
+
+    def test_cortex_extrai_a_chave_da_url_do_mcp(self) -> None:
+        formato = self.plugins[self.CORTEX]["formatoSegredos"]["chave"]
+        url = f"https://mcp.exemplo.test/s/{self.CHAVE}"
+        self.assertEqual(self.conferir(self.CHAVE, formato), self.CHAVE)
+        self.assertEqual(self.conferir(f"  {url}\n", formato), self.CHAVE)
+        self.assertIsNone(self.conferir(f"{url}abc", formato), "chave mais longa nao pode sair cortada")
+        self.assertIsNone(self.conferir("sk-qualquer", formato))
+
+
 class TestConferenciaMcp(unittest.TestCase):
     """O verificador com a forma MCP, num plugin ficticio (o servico `mcp.exemplo.test` nao existe)."""
 

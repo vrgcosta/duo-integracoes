@@ -3871,6 +3871,12 @@
           "nivel": "opcional",
           "doc": "Marca a tool como experimental (UI mostra selo)."
         },
+        "formatoSegredos": {
+          "escopo": "comum",
+          "nivel": "opcional",
+          "livre": true,
+          "doc": "o formato da chave por nome de segredo (o mesmo nome de `segredos`)."
+        },
         "icone": {
           "escopo": "comum",
           "nivel": "recomendado",
@@ -3996,7 +4002,7 @@
         "mcp.usarInstrucoesDoServidor": {
           "escopo": "mcp",
           "nivel": "opcional",
-          "doc": "Usa as instrucoes do servidor no prompt (so de fonte marcada como orientacao e revisada)."
+          "doc": "Usa as instrucoes do servidor no prompt: so de fonte marcada como orientacao e revisada."
         },
         "nome": {
           "escopo": "comum",

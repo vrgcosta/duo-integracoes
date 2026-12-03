@@ -11,6 +11,13 @@
   "segredos": {
     "chave": "INOVAJUR_CORTEX_CHAVE"
   },
+  "formatoSegredos": {
+    "chave": {
+      "padrao": "brain_[A-Za-z0-9_-]{43}",
+      "extrair": "/s/(brain_[A-Za-z0-9_-]+)",
+      "dica": "A chave começa com brain_ e é o fim da \"URL do MCP\" que o InovaJur Cortex mostra. Cole a URL inteira ou só a chave."
+    }
+  },
   "mcp": {
     "caminho": "/s/{segredo:chave}",
     "prefixo": "cortex",
@@ -51,7 +58,7 @@
     }
   },
   "experimental": true,
-  "versao": "1.0.1",
+  "versao": "1.0.2",
   "versaoFormato": 1,
   "compatibilidade": {
     "extensaoMinima": "3.71.141"
